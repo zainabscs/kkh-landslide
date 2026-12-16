@@ -103,23 +103,28 @@
     updatePct();
 
     // ---------- map ----------
-    var carto = ["a", "b", "c", "d"].map(function (s) { return "https://" + s + ".basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"; });
+    var ESRI_DARK = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+    var ESRI_DARK_LABELS = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
+    var ESRI_ATTR = "Basemap &copy; Esri and its data providers";
     var map = new maplibregl.Map({
       container: "map", maxPitch: 80, minZoom: 5, maxZoom: 17,
       style: { version: 8,
         sources: {
-          dark: { type: "raster", tiles: carto, tileSize: 256, maxzoom: 19, attribution: "&copy; OpenStreetMap contributors &copy; CARTO" },
+          dark: { type: "raster", tiles: [ESRI_DARK], tileSize: 256, maxzoom: 16, attribution: ESRI_ATTR },
+          darkref: { type: "raster", tiles: [ESRI_DARK_LABELS], tileSize: 256, maxzoom: 16 },
           sat: { type: "raster", tiles: [ESRI], tileSize: 256, maxzoom: 19, attribution: "Imagery &copy; Esri and its data providers" },
           osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: "&copy; OpenStreetMap contributors" },
           dem: { type: "raster-dem", tiles: TERRAIN_TILES, tileSize: 256, maxzoom: 14, encoding: "terrarium",
                  attribution: "Terrain: AWS Terrain Tiles (SRTM, GMTED and others)" }
         },
         layers: [
+          { id: "ground", type: "background", paint: { "background-color": "#0b1a28" } },
           { id: "dark", type: "raster", source: "dark" },
           { id: "sat", type: "raster", source: "sat", layout: { visibility: "none" } },
           { id: "osm", type: "raster", source: "osm", layout: { visibility: "none" } },
           { id: "hills", type: "hillshade", source: "dem",
-            paint: { "hillshade-exaggeration": 0.5, "hillshade-shadow-color": "#000000", "hillshade-highlight-color": "#ffffff", "hillshade-accent-color": "#000000" } }
+            paint: { "hillshade-exaggeration": 0.5, "hillshade-shadow-color": "#000000", "hillshade-highlight-color": "#ffffff", "hillshade-accent-color": "#000000" } },
+          { id: "darkref", type: "raster", source: "darkref" }
         ] },
       bounds: roadBounds, fitBoundsOptions: { padding: { top: 90, bottom: 90, left: 40, right: 400 } }
     });
@@ -319,11 +324,18 @@
     }
 
     // ---------- 2D / 3D, basemap, mode ----------
+    var currentBase = "dark", darkErrors = 0;
     function setBasemap(id) {
-      ["dark", "sat", "osm"].forEach(function (k) {
-        map.setLayoutProperty(k, "visibility", k === id ? "visible" : "none");
-        $("bm-" + k).setAttribute("aria-pressed", String(k === id));
-      });
+      currentBase = id;
+      var show = { dark: ["dark", "darkref"], relief: ["darkref"], sat: ["sat"], osm: ["osm"] }[id];
+      ["dark", "darkref", "sat", "osm"].forEach(function (k) { vis(k, show.indexOf(k) >= 0); });
+      ["dark", "relief", "sat", "osm"].forEach(function (k) { $("bm-" + k).setAttribute("aria-pressed", String(k === id)); });
+      if (id === "relief") {                        // relief only: the shading must be visible
+        $("lay-hills").checked = true; vis("hills", true);
+        map.setPaintProperty("hills", "hillshade-exaggeration", 0.8);
+      } else {
+        map.setPaintProperty("hills", "hillshade-exaggeration", 0.5);
+      }
     }
     function set3D(on) {
       is3D = on;
@@ -349,6 +361,7 @@
     }
 
     $("bm-dark").addEventListener("click", function () { setBasemap("dark"); });
+    $("bm-relief").addEventListener("click", function () { setBasemap("relief"); });
     $("bm-sat").addEventListener("click", function () { setBasemap("sat"); });
     $("bm-osm").addEventListener("click", function () { setBasemap("osm"); });
     $("v-2d").addEventListener("click", function () { if (is3D) set3D(false); });
@@ -427,7 +440,7 @@
       S = K.combine(grids, K.normalise(vals), meta.q);
       map.addSource("susc", { type: "image", url: paintUrl(K.colorizeClasses(S, meta.class_edges, 255, minClass)), coordinates: corners });
       map.addLayer({ id: "susc", type: "raster", source: "susc",
-                     paint: { "raster-opacity": $("opacity").value / 100, "raster-resampling": "linear", "raster-fade-duration": 0 } });
+                     paint: { "raster-opacity": $("opacity").value / 100, "raster-resampling": "linear", "raster-fade-duration": 0 } }, "darkref");
       map.addSource("seg", { type: "geojson", data: segGeo });
       var lc = { "line-cap": "round", "line-join": "round" };
       map.addLayer({ id: "seg-casing", type: "line", source: "seg", layout: lc,
@@ -468,6 +481,12 @@
         identify(e.lngLat);
       });
       map.on("dragstart", stopTour);
+      map.on("error", function (e) {
+        if (e && e.sourceId === "dark" && currentBase === "dark" && ++darkErrors >= 3) {
+          setBasemap("relief");
+          readout.textContent = "The dark basemap could not be loaded, so the relief-only view is shown. You can still pick Satellite or Streets.";
+        }
+      });
 
       updateSegments();
       legend();
