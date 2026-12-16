@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KKH Watch: landslide susceptibility along the Karakoram Highway</title>
+<meta name="description" content="An interactive map of landslide susceptibility along the Karakoram Highway in Pakistan, with adjustable weights.">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="nav">
+  <a class="brand" href="#see" aria-label="KKH Watch, home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 27 12 8l5 9 3-5 10 15z" fill="#63d8f7"/><path d="M12 8l2.4 4.3-2.4-1-2.2 1.2z" fill="#fff"/></svg>
+    <span>KKH WATCH</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#see">See</a>
+    <a href="#see" id="nav-tune">Tune</a>
+    <a href="#understand">Understand</a>
+    <a href="#next">Next</a>
+  </nav>
+  <button class="cta" id="nav-zoom" type="button">Zoom to the highway</button>
+</header>
+
+<main>
+<section id="see" aria-label="Map">
+  <div id="map" role="application" aria-label="Interactive map of landslide susceptibility"></div>
+
+  <div class="hero" id="hero">
+    <button class="close" id="hero-close" type="button" aria-label="Hide introduction">&times;</button>
+    <h1>The Karakoram Highway runs on <span class="accent">moving ground</span>. See where, and help map it.</h1>
+    <p class="lead">A map of landslide susceptibility along the Pakistani KKH, built from open satellite and map data and a published landslide inventory. Click a piece of the highway to see what drives its score, or move the weights to test your own opinion.</p>
+    <div class="stats">
+      <div class="stat"><b id="stat-ls">-</b><span>mapped landslides</span></div>
+      <div class="stat"><b id="stat-seg">-</b><span>highway pieces</span></div>
+      <div class="stat" id="stat-auc-box" hidden><b id="stat-auc">-</b><span>AUC on the hard test</span></div>
+    </div>
+    <div class="row-btns">
+      <button class="cta" id="hero-explore" type="button">Zoom to the highway</button>
+      <a class="btn" href="#understand" style="text-decoration:none;color:inherit">How it works</a>
+    </div>
+  </div>
+
+  <div class="pills" role="group" aria-label="Map options">
+    <button class="pill" id="bm-dark" type="button" aria-pressed="true">Dark</button>
+    <button class="pill" id="bm-sat" type="button" aria-pressed="false">Satellite</button>
+    <button class="pill" id="bm-osm" type="button" aria-pressed="false">Streets</button>
+    <span class="sep"></span>
+    <button class="pill" id="v-2d" type="button" aria-pressed="true">2D</button>
+    <button class="pill" id="v-3d" type="button" aria-pressed="false">3D terrain</button>
+    <span class="sep"></span>
+    <button class="pill" id="md-ahp" type="button" aria-pressed="true">AHP (adjustable)</button>
+    <button class="pill" id="md-rf" type="button" aria-pressed="false">Random forest</button>
+  </div>
+  <div id="readout" role="status">Loading data...</div>
+  <button class="btn" id="show-hero" type="button" hidden>Show introduction</button>
+
+  <aside id="side" aria-label="Controls and results">
+    <h2>Tools</h2>
+    <div class="tools">
+      <button class="mini" id="tool-zoom" type="button">Zoom to highway</button>
+      <button class="mini" id="tool-tour" type="button" aria-pressed="false">Fly along the road</button>
+      <button class="mini" id="tool-measure" type="button" aria-pressed="false">Measure</button>
+      <button class="mini" id="tool-clear" type="button">Clear</button>
+    </div>
+    <div id="measure-out" class="small" aria-live="polite"></div>
+    <p class="small">Click anywhere on the coloured area to read the value of every layer at that cell (identify tool).</p>
+
+    <h2>Layers</h2>
+    <div class="check"><input type="checkbox" id="lay-susc" checked><label for="lay-susc">Susceptibility overlay</label></div>
+    <div class="opacity"><label class="small" for="opacity">Overlay opacity</label><input id="opacity" type="range" min="0" max="100" value="60"></div>
+    <label class="small" for="min-class">Show cells that are</label>
+    <select id="min-class" class="field">
+      <option value="0">all classes</option>
+      <option value="1" selected>moderate and above</option>
+      <option value="2">high and above</option>
+      <option value="3">very high only</option>
+    </select>
+    <div class="check"><input type="checkbox" id="lay-seg" checked><label for="lay-seg">Highway pieces (about 5 km each)</label></div>
+    <div class="check"><input type="checkbox" id="lay-ls"><label for="lay-ls">Landslide points (<span id="ls-count">0</span>)</label></div>
+    <div class="check"><input type="checkbox" id="lay-hills" checked><label for="lay-hills">Relief shading</label></div>
+    <div id="exag-row" hidden><label class="small" for="exag">3D exaggeration</label><input id="exag" type="range" min="1" max="3" step="0.1" value="1.5" style="width:100%;accent-color:var(--accent)"></div>
+
+    <div id="tune">
+      <h2>Tune the weights</h2>
+      <p class="small">How much should each factor count? The map and the ranking update as you move the sliders.</p>
+      <div id="sliders"></div>
+      <div class="check"><button class="mini" id="reset" type="button">Reset to AHP weights</button></div>
+      <p class="small" id="cr-note"></p>
+    </div>
+
+    <h2>Legend</h2>
+    <div id="legend"></div>
+
+    <h2>Highest-scoring pieces</h2>
+    <div id="rank"></div>
+
+    <div id="piece" hidden>
+      <h3 id="piece-title"></h3>
+      <div class="small" id="piece-sub"></div>
+      <div class="score"><b id="piece-score"></b><span id="piece-class"></span></div>
+      <div class="bars" id="piece-contrib"></div>
+      <p id="piece-why"></p>
+      <p class="small" id="piece-note"></p>
+      <button class="mini" id="piece-zoom" type="button">Zoom to this piece</button>
+    </div>
+    <p class="small" style="margin-top:16px">Analysis grid: UTM zone 43N (EPSG:32643), 30 m. Web grid: Web Mercator (EPSG:3857), cells of about 290 m. Zooming in far shows the cell blocks; the map is not meant for site-level decisions.</p>
+  </aside>
+
+</section>
+
+<section id="understand" class="section">
+  <h2>Understand the map</h2>
+  <p class="lead">Two ways of scoring the same places, tested against a published inventory of landslides. The point of the project is not only the map, but how far the numbers can be trusted.</p>
+  <div class="cards">
+    <div class="card"><span class="n">01</span><h3>The data</h3><p>A published landslide inventory (Su et al., 2022), elevation from Copernicus DEM, active faults from GEM, main rivers from OpenStreetMap, land cover from ESA WorldCover. Everything is open.</p></div>
+    <div class="card"><span class="n">02</span><h3>Two ways to score</h3><p><b>AHP</b> follows a published method: experts weigh the factors and rate each class. <b>Random forest</b> learns the pattern from the landslide points instead. The AHP ratings were written from the literature, not fitted to the points.</p></div>
+    <div class="card"><span class="n">03</span><h3>Testing honestly</h3><p>The corridor is cut into 30 km blocks. A model is tested on blocks it has never seen, so near neighbours cannot leak the answer. Non-landslide places come in two kinds, easy and hard (below).</p></div>
+    <div class="card"><span class="n">04</span><h3>What the map is not</h3><p>It shows where conditions favour landslides. It does not say when one will happen, it is not a probability, and it is not an early-warning system.</p></div>
+  </div>
+
+  <h2 style="font-size:24px;margin-top:36px">How well does it work?</h2>
+  <p class="small">AUC: the chance that a real landslide place scores higher than a non-landslide place. 0.5 is a coin flip, 1.0 is perfect. Bars start at 0.5. The pale mark shows the spread across five test rounds. The grey bar is the usual random split, which flatters the model because neighbours leak.</p>
+  <div id="results"></div>
+  <h3 style="margin-top:28px">What the random forest relies on</h3>
+  <p class="small">How much the score drops when one factor is scrambled on unseen blocks (hard test).</p>
+  <div id="importance"></div>
+
+  <h2 style="font-size:24px;margin-top:36px">Limits you should know about</h2>
+  <ul class="plain">
+    <li>The inventory mixes slopes that failed with "unstable slopes" detected by radar. The model learns where unstable ground was found, not strictly where slopes failed.</li>
+    <li>The landslide points sit close to the road. Matching the non-landslide places by distance to the road removes that shortcut, and also hides any real road effect.</li>
+    <li>There are only a few hundred points, concentrated in a limited number of blocks, so small differences between methods can be noise.</li>
+    <li>"No landslide" means "no mapped landslide", not "safe".</li>
+    <li>Cells on the web map are about 290 m. Road cuttings and small slopes are not resolved. Lithology and rainfall are not included.</li>
+  </ul>
+</section>
+
+<section id="next" class="section">
+  <h2>What comes next</h2>
+  <div class="cards">
+    <div class="card"><h3>Lithology and rainfall</h3><p>Rock type and rainfall are among the strongest drivers, and they are missing here because good open layers at this scale are hard to find.</p></div>
+    <div class="card"><h3>Failed slides vs unstable slopes</h3><p>Train and test on each kind separately to see whether the model ranks them differently.</p></div>
+    <div class="card"><h3>Honest tuning</h3><p>Tune the random forest with the spatial blocks kept apart inside the tuning loop, so tuning does not leak.</p></div>
+    <div class="card"><h3>Other corridors</h3><p>Test the same pipeline on another road, where the answer is unknown to the model.</p></div>
+    <div class="card"><h3>Field checks</h3><p>Reports and photos from people who know the road could become an independent check on the model.</p></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p id="credits"></p>
+  <p>Map data and imagery tiles are loaded from third-party services (OpenStreetMap, Esri, AWS Terrain Tiles). Check their terms before heavy use.</p>
+</footer>
+<noscript><p>This map needs JavaScript.</p></noscript>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

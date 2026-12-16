@@ -1,0 +1,66 @@
+{
+ "bounds": [
+  72.47787375333122,
+  33.726227190292136,
+  75.54337466038909,
+  36.858846283867926
+ ],
+ "width": 975,
+ "height": 1221,
+ "q": 20,
+ "grid": "EPSG:3857",
+ "factors": [
+  {
+   "id": "slope",
+   "label": "Slope",
+   "weight": 0.3596,
+   "file": "r_slope.png"
+  },
+  {
+   "id": "fault",
+   "label": "Distance to active faults",
+   "weight": 0.3596,
+   "file": "r_fault.png"
+  },
+  {
+   "id": "landcover",
+   "label": "Land cover",
+   "weight": 0.1459,
+   "file": "r_landcover.png"
+  },
+  {
+   "id": "river",
+   "label": "Distance to main rivers",
+   "weight": 0.093,
+   "file": "r_river.png"
+  },
+  {
+   "id": "curvature",
+   "label": "Curvature (concave = higher)",
+   "weight": 0.0419,
+   "file": "r_curvature.png"
+  }
+ ],
+ "class_edges": [
+  2.5,
+  4.5,
+  7.5
+ ],
+ "class_names": [
+  "Low",
+  "Moderate",
+  "High",
+  "Very high"
+ ],
+ "rf": {
+  "file": "rf.png",
+  "lo": 0.018247862309217454,
+  "hi": 0.6443221020698536
+ },
+ "counts": {
+  "segments": 173,
+  "landslides": 435
+ },
+ "consistency_ratio": 0.0149,
+ "credits": "Landslides: Su et al. (2022), China Scientific Data 7(2), doi:10.11922/sciencedb.j00001.00374. Roads and basemap: (c) OpenStreetMap contributors. Elevation: Copernicus DEM GLO-30 (c) DLR, Airbus, ESA. Faults: GEM Global Active Faults. Land cover: ESA WorldCover 2021 (CC BY 4.0). Method: Ali et al. (2019), NHESS 19, 999-1022."
+}
