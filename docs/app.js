@@ -105,7 +105,7 @@
     // ---------- map ----------
     var ESRI_DARK = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
     var ESRI_DARK_LABELS = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
-    var ESRI_ATTR = "Basemap &copy; Esri and its data providers";
+    var ESRI_ATTR = "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5r5e_1_373e5ec0bfeeb35d4d1bde61";
     var map = new maplibregl.Map({
       container: "map", maxPitch: 80, minZoom: 5, maxZoom: 17,
       style: { version: 8,
