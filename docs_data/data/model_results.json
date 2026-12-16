@@ -1,0 +1,74 @@
+{
+  "features": [
+    "elev_m",
+    "slope_deg",
+    "aspect_sin",
+    "aspect_cos",
+    "curvature",
+    "dist_fault_km",
+    "dist_river_km",
+    "landcover_code"
+  ],
+  "cv": {
+    "neg_random": {
+      "AHP": {
+        "mean_auc": 0.6804,
+        "std_auc": 0.0364,
+        "rounds": 5
+      },
+      "Logistic regression": {
+        "mean_auc": 0.8336,
+        "std_auc": 0.04,
+        "rounds": 5
+      },
+      "Random forest": {
+        "mean_auc": 0.8639,
+        "std_auc": 0.0257,
+        "rounds": 5
+      },
+      "Random forest, ordinary random split": {
+        "mean_auc": 0.9145,
+        "std_auc": 0.013,
+        "rounds": 5
+      }
+    },
+    "neg_matched": {
+      "AHP": {
+        "mean_auc": 0.7798,
+        "std_auc": 0.0574,
+        "rounds": 5
+      },
+      "Logistic regression": {
+        "mean_auc": 0.7843,
+        "std_auc": 0.0669,
+        "rounds": 5
+      },
+      "Random forest": {
+        "mean_auc": 0.8186,
+        "std_auc": 0.0663,
+        "rounds": 5
+      },
+      "Random forest, ordinary random split": {
+        "mean_auc": 0.8379,
+        "std_auc": 0.0311,
+        "rounds": 5
+      }
+    }
+  },
+  "permutation_importance_neg_matched": {
+    "aspect_cos": 0.0005,
+    "elev_m": 0.0019,
+    "dist_fault_km": 0.0046,
+    "aspect_sin": 0.0079,
+    "curvature": 0.0187,
+    "landcover_code": 0.0239,
+    "dist_river_km": 0.0356,
+    "slope_deg": 0.2071
+  },
+  "settings": {
+    "cv": "StratifiedGroupKFold by 30 km block, up to 5 folds",
+    "seed": 42,
+    "rf": "500 trees, min_samples_leaf=5, no tuning",
+    "final_map_negatives": "neg_matched"
+  }
+}
